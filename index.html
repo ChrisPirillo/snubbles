@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO & Metadata -->
+    <title>Snubbles - Generative Formula Visualizer & Abstract Art Engine</title>
+    <meta name="description" content="Snubbles is a high-precision generative formula visualizer that creates stunning abstract art using mathematical precision. Experiment with complexity, tuning, and density to generate unique digital masterpieces.">
+    <meta name="keywords" content="Snubbles, generative art, formula visualizer, mathematical art, abstract graphics, WebGL art, Chris Pirillo, procedural generation, digital engine">
+    <link rel="canonical" href="https://pirillo.com/arcade/snubbles.html">
+    <meta name="author" content="Chris Pirillo">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pirillo.com/arcade/snubbles.html">
+    <meta property="og:title" content="Snubbles - Generative Formula Visualizer">
+    <meta property="og:description" content="Explore mathematical beauty with Snubbles, a generative art engine by Chris Pirillo. Create and export high-resolution abstract visuals.">
+    <meta property="og:image" content="https://pirillo.com/arcade/images/snubbles.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://pirillo.com/arcade/snubbles.html">
+    <meta property="twitter:title" content="Snubbles - Generative Formula Visualizer">
+    <meta property="twitter:description" content="Explore mathematical beauty with Snubbles, a generative art engine by Chris Pirillo. Create and export high-resolution abstract visuals.">
+    <meta property="twitter:image" content="https://pirillo.com/arcade/images/snubbles.png">
+    <meta name="twitter:creator" content="@ChrisPirillo">
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Snubbles",
+      "operatingSystem": "Web",
+      "applicationCategory": "MultimediaApplication",
+      "url": "https://pirillo.com/arcade/snubbles.html",
+      "author": {
+        "@type": "Person",
+        "name": "Chris Pirillo"
+      },
+      "description": "A generative formula visualizer and precision engine for creating abstract mathematical art."
+    }
+    </script>
+
+    <!-- Resource Hints -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://www.googletagmanager.com">
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+
+    <!-- Google Tag Manager -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1CQ4D3VQ3L');
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Modern Performance-First Styles */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-display: swap;
+        }
+
+        #glCanvas {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            touch-action: none;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 340px;
+            max-width: 85vw;
+            height: 100%;
+            background: rgba(10, 10, 10, 0.98);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            transform: translateX(100%);
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 100;
+            padding: 2rem 1.5rem;
+            overflow-y: auto;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            box-shadow: -20px 0 50px rgba(0,0,0,0.8);
+        }
+
+        .menu-overlay.open {
+            transform: translateX(0);
+        }
+
+        .hamburger {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            z-index: 90;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 0.75rem;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: opacity 0.4s ease, transform 0.4s ease, visibility 0.4s;
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .hamburger.hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.5) rotate(90deg);
+        }
+
+        .hamburger:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.1);
+        }
+
+        .control-group {
+            margin-bottom: 1.25rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 0.5rem;
+        }
+
+        label span.val {
+            color: #3b82f6;
+            font-family: monospace;
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #3b82f6;
+            cursor: pointer;
+            height: 4px;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 34px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            background: none;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.85rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            color: white;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .fade-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 150;
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        .fade-active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 class="sr-only">Snubbles - Generative Formula Visualizer</h1>
+    </header>
+
+    <main>
+        <canvas id="glCanvas" aria-label="Generative art canvas displaying mathematical formulas"></canvas>
+    </main>
+
+    <div id="fadeOverlay" class="fade-overlay"></div>
+
+    <button id="hamburger" class="hamburger" aria-label="Open Settings Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+    </button>
+
+    <nav id="menu" class="menu-overlay" aria-label="System Controls">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-lg font-black tracking-widest uppercase text-white/90">System</h2>
+            <button id="closeMenu" class="p-2 text-white/30 hover:text-white transition-colors" aria-label="Close Settings Menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+
+        <div class="control-group">
+            <label for="autoAdvanceTimer">Auto Cycle <span id="timerVal" class="val">Off</span></label>
+            <input type="range" id="autoAdvanceTimer" min="0" max="30" step="1" value="0">
+        </div>
+
+        <div class="control-group">
+            <label for="iterations">Complexity <span id="iterationsVal" class="val">70</span></label>
+            <input type="range" id="iterations" min="5" max="150" step="1" value="70">
+        </div>
+
+        <div class="control-group">
+            <label for="tuningT">Tuning (T) <span id="tVal" class="val">12.56</span></label>
+            <input type="range" id="tuningT" min="1.0" max="40.0" step="0.01" value="12.56">
+        </div>
+
+        <div class="control-group">
+            <label for="rotation">Rotation <span id="rotVal" class="val">0°</span></label>
+            <input type="range" id="rotation" min="0" max="6.28" step="0.01" value="0">
+        </div>
+
+        <div class="control-group">
+            <label for="baseScale">Base Scale <span id="baseScaleVal" class="val">3.0</span></label>
+            <input type="range" id="baseScale" min="0.1" max="20" step="0.1" value="3.0">
+        </div>
+
+        <div class="control-group">
+            <label for="threshold">Density <span id="thresholdVal" class="val">0.02</span></label>
+            <input type="range" id="threshold" min="0.001" max="0.1" step="0.001" value="0.02">
+        </div>
+
+        <div class="control-group">
+            <label for="smoothness">Smoothness <span id="smoothVal" class="val">0.2</span></label>
+            <input type="range" id="smoothness" min="0.01" max="0.8" step="0.01" value="0.2">
+        </div>
+
+        <div class="control-group">
+            <label for="brightness">Brightness <span id="brightVal" class="val">1.0</span></label>
+            <input type="range" id="brightness" min="0.1" max="4.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <label for="timeSpeed">Time Speed <span id="speedVal" class="val">1.0</span></label>
+            <input type="range" id="timeSpeed" min="-3.0" max="5.0" step="0.01" value="1.0">
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            <div>
+                <label class="text-[8px] mb-1" for="bgColor1">Top</label>
+                <input type="color" id="bgColor1" value="#004080">
+            </div>
+            <div>
+                <label class="text-[8px] mb-1" for="bgColor2">Base</label>
+                <input type="color" id="bgColor2" value="#000000">
+            </div>
+            <div>
+                <label class="text-[8px] mb-1" for="pColor">Core</label>
+                <input type="color" id="pColor" value="#ffffff">
+            </div>
+        </div>
+
+        <div class="mt-4 space-y-2">
+            <button id="randomizeBtn" class="btn btn-primary">Randomize</button>
+            <button id="resetBtn" class="btn">Reset Defaults</button>
+            <button id="exportBtn" class="btn">Export 4K PNG</button>
+        </div>
+        <div class="mt-8 text-[9px] text-center text-white/10 uppercase tracking-[0.3em]">
+            Precision Engine v2.2 | Chris Pirillo
+        </div>
+    </nav>
+
+    <!-- Shaders -->
+    <script id="vertexShader" type="x-shader/x-vertex">
+        attribute vec2 position;
+        void main() {
+            gl_Position = vec4(position, 0.0, 1.0);
+        }
+    </script>
+
+    <script id="fragmentShader" type="x-shader/x-fragment">
+        precision highp float;
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        uniform float u_iterations;
+        uniform float u_baseScale;
+        uniform float u_threshold;
+        uniform float u_smoothness;
+        uniform float u_timeSpeed;
+        uniform float u_tuningT;
+        uniform float u_rotation;
+        uniform float u_brightness;
+        uniform vec3 u_bgColor1;
+        uniform vec3 u_bgColor2;
+        uniform vec3 u_pColor;
+
+        vec2 rotate(vec2 v, float a) {
+            float s = sin(a);
+            float c = cos(a);
+            return mat2(c, -s, s, c) * v;
+        }
+
+        void main() {
+            vec2 r = u_resolution.xy;
+            if (r.x < 1.0) r = vec2(1000.0, 1000.0);
+
+            vec2 FC = gl_FragCoord.xy;
+            float t = u_time * u_timeSpeed;
+            vec4 o = vec4(0.0);
+            float T = u_tuningT;
+            
+            for(float i = 1.0; i <= 150.0; i++) {
+                if (i > u_iterations) break;
+                
+                float s = u_baseScale + i * 4.0;
+                float v = floor((2.0 + sin(i)) * (1.0 / i) * s * T) / T;
+                
+                vec2 uv = (FC.xy - 0.5 * r) / r.x;
+                uv = rotate(uv, u_rotation);
+                
+                vec2 p = uv * s + vec2(sin(t + i), t * v);
+                vec2 id = floor(p);
+                
+                float h = fract(sin(dot(id, id + i)) * 4000.0);
+                
+                if(h < u_threshold) {
+                    float dist = length(fract(p) - 0.5 + (h - 0.5) * 0.7);
+                    float pShape = smoothstep(u_smoothness, 0.0, dist);
+                    o.rgb += u_pColor * pShape * u_brightness;
+                    o.a += pShape;
+                }
+            }
+            
+            vec3 grad = mix(u_bgColor2, u_bgColor1, FC.y / r.y);
+            vec3 finalColor = o.rgb + grad * (1.0 - clamp(o.a, 0.0, 1.0));
+            
+            gl_FragColor = vec4(finalColor, 1.0);
+        }
+    </script>
+
+    <script>
+        const canvas = document.getElementById('glCanvas');
+        const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
+        const fadeOverlay = document.getElementById('fadeOverlay');
+        const hamburger = document.getElementById('hamburger');
+        const menu = document.getElementById('menu');
+        const closeMenuBtn = document.getElementById('closeMenu');
+        
+        const inputs = {
+            iterations: document.getElementById('iterations'),
+            baseScale: document.getElementById('baseScale'),
+            timeSpeed: document.getElementById('timeSpeed'),
+            threshold: document.getElementById('threshold'),
+            smoothness: document.getElementById('smoothness'),
+            tuningT: document.getElementById('tuningT'),
+            rotation: document.getElementById('rotation'),
+            brightness: document.getElementById('brightness'),
+            bgColor1: document.getElementById('bgColor1'),
+            bgColor2: document.getElementById('bgColor2'),
+            pColor: document.getElementById('pColor'),
+            autoAdvance: document.getElementById('autoAdvanceTimer')
+        };
+
+        let program, uniforms = {};
+        let startTime = Date.now();
+        let lastRandomizeTime = Date.now();
+        let isMenuOpen = false;
+        let isTransitioning = false;
+
+        const defaults = {
+            iterations: 70, baseScale: 3.0, timeSpeed: 1.0, 
+            threshold: 0.02, smoothness: 0.2, tuningT: 12.56, rotation: 0, 
+            brightness: 1.0, bgColor1: '#004080', bgColor2: '#000000', pColor: '#ffffff'
+        };
+
+        const hexToRgb = (hex) => {
+            const r = parseInt(hex.slice(1,3),16)/255;
+            const g = parseInt(hex.slice(3,5),16)/255;
+            const b = parseInt(hex.slice(5,7),16)/255;
+            return [r, g, b];
+        };
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error(gl.getShaderInfoLog(shader));
+            }
+            return shader;
+        }
+
+        function initGL() {
+            const vs = createShader(gl, gl.VERTEX_SHADER, document.getElementById('vertexShader').text);
+            const fs = createShader(gl, gl.FRAGMENT_SHADER, document.getElementById('fragmentShader').text);
+            program = gl.createProgram();
+            gl.attachShader(program, vs);
+            gl.attachShader(program, fs);
+            gl.linkProgram(program);
+            gl.useProgram(program);
+            
+            const uniformNames = ['u_resolution', 'u_time', 'u_iterations', 'u_baseScale', 'u_threshold', 'u_smoothness', 'u_timeSpeed', 'u_tuningT', 'u_rotation', 'u_brightness', 'u_bgColor1', 'u_bgColor2', 'u_pColor'];
+            uniformNames.forEach(name => uniforms[name] = gl.getUniformLocation(program, name));
+
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+            const pos = gl.getAttribLocation(program, "position");
+            gl.enableVertexAttribArray(pos);
+            gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+        }
+
+        function randomize() {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            fadeOverlay.classList.add('fade-active');
+
+            setTimeout(() => {
+                inputs.iterations.value = Math.floor(Math.random() * 80) + 40;
+                inputs.baseScale.value = (Math.random() * 10 + 1).toFixed(1);
+                inputs.tuningT.value = (Math.random() * 25 + 5).toFixed(2);
+                inputs.rotation.value = (Math.random() * 6.28).toFixed(2);
+                inputs.threshold.value = (Math.random() * 0.04 + 0.01).toFixed(3);
+                inputs.brightness.value = (Math.random() * 2.0 + 0.5).toFixed(1);
+                
+                const randCol = () => '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+                inputs.bgColor1.value = randCol();
+                inputs.bgColor2.value = '#000000';
+                inputs.pColor.value = randCol();
+
+                updateUIValues();
+                lastRandomizeTime = Date.now();
+                setTimeout(() => { fadeOverlay.classList.remove('fade-active'); isTransitioning = false; }, 200);
+            }, 300);
+        }
+
+        function updateUIValues() {
+            document.getElementById('iterationsVal').innerText = inputs.iterations.value;
+            document.getElementById('tVal').innerText = inputs.tuningT.value;
+            document.getElementById('rotVal').innerText = Math.round(inputs.rotation.value * 57.3) + "°";
+            document.getElementById('baseScaleVal').innerText = inputs.baseScale.value;
+            document.getElementById('thresholdVal').innerText = inputs.threshold.value;
+            document.getElementById('smoothVal').innerText = inputs.smoothness.value;
+            document.getElementById('brightVal').innerText = inputs.brightness.value;
+            document.getElementById('speedVal').innerText = inputs.timeSpeed.value;
+            const timer = parseInt(inputs.autoAdvance.value);
+            document.getElementById('timerVal').innerText = timer > 0 ? `${timer}s` : 'Off';
+        }
+
+        function toggleMenu(open) {
+            isMenuOpen = open;
+            if (open) {
+                menu.classList.add('open');
+                hamburger.classList.add('hidden');
+            } else {
+                menu.classList.remove('open');
+                hamburger.classList.remove('hidden');
+            }
+        }
+
+        function exportImage() {
+            const link = document.createElement('a');
+            link.download = `art-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function render() {
+            const now = Date.now();
+            const elapsed = (now - startTime) / 1000;
+            const timer = parseInt(inputs.autoAdvance.value);
+            if (timer > 0 && (now - lastRandomizeTime) > (timer * 1000)) randomize();
+
+            gl.uniform2f(uniforms.u_resolution, canvas.width, canvas.height);
+            gl.uniform1f(uniforms.u_time, elapsed);
+            gl.uniform1f(uniforms.u_iterations, parseFloat(inputs.iterations.value));
+            gl.uniform1f(uniforms.u_baseScale, parseFloat(inputs.baseScale.value));
+            gl.uniform1f(uniforms.u_threshold, parseFloat(inputs.threshold.value));
+            gl.uniform1f(uniforms.u_smoothness, parseFloat(inputs.smoothness.value));
+            gl.uniform1f(uniforms.u_timeSpeed, parseFloat(inputs.timeSpeed.value));
+            gl.uniform1f(uniforms.u_tuningT, parseFloat(inputs.tuningT.value));
+            gl.uniform1f(uniforms.u_rotation, parseFloat(inputs.rotation.value));
+            gl.uniform1f(uniforms.u_brightness, parseFloat(inputs.brightness.value));
+            gl.uniform3fv(uniforms.u_bgColor1, hexToRgb(inputs.bgColor1.value));
+            gl.uniform3fv(uniforms.u_bgColor2, hexToRgb(inputs.bgColor2.value));
+            gl.uniform3fv(uniforms.u_pColor, hexToRgb(inputs.pColor.value));
+            
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            requestAnimationFrame(render);
+        }
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+
+        window.addEventListener('resize', resize);
+        hamburger.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(true); });
+        closeMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(false); });
+        document.addEventListener('click', (e) => { 
+            if (!isMenuOpen) randomize(); 
+            else if (!menu.contains(e.target) && e.target !== hamburger) toggleMenu(false); 
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });
+        
+        Object.values(inputs).forEach(input => input.addEventListener('input', updateUIValues));
+        document.getElementById('randomizeBtn').onclick = (e) => { e.stopPropagation(); randomize(); };
+        document.getElementById('resetBtn').onclick = () => { Object.keys(defaults).forEach(k => inputs[k].value = defaults[k]); updateUIValues(); };
+        document.getElementById('exportBtn').onclick = exportImage;
+
+        initGL();
+        resize();
+        // Removed the initial randomize() call so it starts with defaults
+        render();
+    </script>
+</body>
+</html>
